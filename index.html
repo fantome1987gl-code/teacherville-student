@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>새학기 학생 유형 진단</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Square+Round:wght@400;700;800&display=swap');
+        body { font-family: 'Nanum Square Round', sans-serif; }
+        .animate-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-[#FDFCF0]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // 아이콘 컴포넌트 래퍼
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const [svg, setSvg] = useState("");
+            useEffect(() => {
+                if (window.lucide) {
+                    const icon = window.lucide.icons[name];
+                    if (icon) {
+                        const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${className}">${icon.contents}</svg>`;
+                        setSvg(svgString);
+                    }
+                }
+            }, [name, size, className]);
+            return <span dangerouslySetInnerHTML={{ __html: svg }} />;
+        };
+
+        const App = () => {
+            const [step, setStep] = useState('start');
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [scores, setScores] = useState({ E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+            const [result, setResult] = useState(null);
+
+            const questions = [
+                { id: 1, emoji: "⏰", q: "개학날 아침!\n알람 소리를 들은 당신은?", options: [
+                    { text: "벌떡 일어나서 바로 씻으러 간다", type: "J" },
+                    { text: "친구들 만날 생각에 설레서 금방 일어난다", type: "E" },
+                    { text: "5분만 더...를 외치며 이불 속에서 뭉개진다", type: "P" },
+                    { text: "학교 가기 싫다는 생각을 하며 멍하니 누워있다", type: "I" }
+                ]},
+                { id: 2, emoji: "🎒", q: "등교하기 전,\n책가방을 챙길 때 당신은?", options: [
+                    { text: "시간표를 몇 번씩 확인하며 꼼꼼히 챙긴다", type: "S" },
+                    { text: "어젯밤에 이미 완벽하게 다 챙겨두었다", type: "J" },
+                    { text: "필요한 것만 대충 넣고 일단 출발한다", type: "P" },
+                    { text: "오늘 혹시 재미있는 일이 생길까? 상상하며 챙긴다", type: "N" }
+                ]},
+                { id: 3, emoji: "🏫", q: "교문에 들어서서\n교실로 걸어갈 때 기분은?", options: [
+                    { text: "새로운 친구들을 사귈 생각에 너무 신난다!", type: "E" },
+                    { text: "누가 우리 반이 되었을지 두근두근 떨린다", type: "F" },
+                    { text: "이번 학기 공부 계획을 머릿속으로 세워본다", type: "T" },
+                    { text: "아무 생각 없이 그냥 발걸음을 옮긴다", type: "S" }
+                ]},
+                { id: 4, emoji: "👋", q: "교실 문을 열었는데\n처음 보는 친구가 있다면?", options: [
+                    { text: "\"안녕! 나랑 같이 앉을래?\" 먼저 말을 건다", type: "E" },
+                    { text: "친구가 말을 걸어줄 때까지 기다리며 자리에 앉는다", type: "I" },
+                    { text: "친구가 입은 옷이나 학용품을 관찰하며 성격을 추측한다", type: "N" },
+                    { text: "그냥 빈자리가 어디 있는지부터 찾는다", type: "S" }
+                ]},
+                { id: 5, emoji: "👩‍🏫", q: "선생님이 첫 수업을\n시작하셨을 때 내 모습은?", options: [
+                    { text: "선생님 말씀 하나하나를 다 받아 적으려 한다", type: "J" },
+                    { text: "선생님의 인상이 어떤지, 친절하실지 고민해본다", type: "F" },
+                    { text: "수업 내용이 이해가 잘 되는지 꼼꼼히 따져본다", type: "T" },
+                    { text: "창밖을 보며 수업이 언제 끝날지 상상한다", type: "N" }
+                ]},
+                { id: 6, emoji: "🍱", q: "기다리고 기다리던\n첫 급식 시간!", options: [
+                    { text: "친구들과 수다 떨며 먹느라 꼴찌로 다 먹는다", type: "E" },
+                    { text: "오늘 메뉴가 맛있는지 분석하며 조용히 먹는다", type: "T" },
+                    { text: "옆 친구가 반찬을 남기면 왜 남겼는지 걱정해준다", type: "F" },
+                    { text: "밥 먹고 뭐 하고 놀지 벌써부터 신나 있다", type: "P" }
+                ]},
+                { id: 7, emoji: "⚽", q: "쉬는 시간,\n복도가 시끌벅적하다면?", options: [
+                    { text: "당장 뛰어나가서 친구들과 섞여서 논다", type: "E" },
+                    { text: "자리에서 일어나 창가에서 친구들 노는 걸 구경한다", type: "I" },
+                    { text: "다음 시간 예습을 하거나 책을 읽는다", type: "J" },
+                    { text: "연필이나 자를 가지고 혼자만의 놀이를 만든다", type: "N" }
+                ]},
+                { id: 8, emoji: "📒", q: "짝꿍이 필기도구를 안 가져와서\n빌려달라고 하면?", options: [
+                    { text: "\"당연하지! 내 것 예쁜 거 많아, 골라봐!\"라며 빌려준다", type: "F" },
+                    { text: "빌려주면서 언제 돌려줄 건지 꼭 확인한다", type: "J" },
+                    { text: "\"다음엔 꼭 챙겨와야 해\"라고 가볍게 충고하며 빌려준다", type: "T" },
+                    { text: "나도 내 가방 어디에 있는지 한참 찾아서 빌려준다", type: "P" }
+                ]},
+                { id: 9, emoji: "🚶", q: "하교 시간,\n집으로 가는 길에 당신은?", options: [
+                    { text: "친구들과 떡볶이를 먹으러 가거나 놀이터에 들른다", type: "E" },
+                    { text: "오늘 학교에서 배운 것들을 복습하며 혼자 걷는다", type: "I" },
+                    { text: "내일은 또 어떤 일이 생길지 이상한 상상을 하며 간다", type: "N" },
+                    { text: "집에 가서 해야 할 숙제 목록을 머릿속으로 정리한다", type: "S" }
+                ]},
+                { id: 10, emoji: "😴", q: "자기 전, 오늘 하루를\n떠올리며 드는 생각은?", options: [
+                    { text: "오늘 친구들이랑 정말 즐겁게 놀아서 행복해!", type: "F" },
+                    { text: "내일도 지각하지 않으려면 일찍 자야지", type: "J" },
+                    { text: "오늘 발표할 때 좀 더 잘할 수 있었는데... 아쉬워", type: "T" },
+                    { text: "아, 내일도 학교 가기 싫다... 주말은 언제 오지?", type: "P" }
+                ]}
+            ];
+
+            const resultsData = {
+                'ENFJ': { title: "모두가 좋아하는\n인기 만점 반장님", icon: "Users", color: "bg-orange-100", border: "border-orange-200", desc: "주변 친구들을 정말 잘 챙기고, 선생님께도 칭찬받는 완벽한 모범생 유형이에요!", tip: "가끔은 모든 일을 책임지려 하지 말고 친구들에게 도움을 요청해봐요." },
+                'ENFP': { title: "아이디어 뱅크\n교실의 비타민", icon: "Rainbow", color: "bg-yellow-100", border: "border-yellow-200", desc: "통통 튀는 아이디어로 수업 시간을 즐겁게 만들고, 친구들을 항상 웃게 해주는 친구예요!", tip: "준비물 챙기는 습관만 기르면 학교 생활이 200% 더 즐거워질 거예요!" },
+                'ENTJ': { title: "추진력 최고!\n카리스마 리더", icon: "Rocket", color: "bg-red-100", border: "border-red-200", desc: "무슨 일이든 척척 해내고 친구들을 하나로 모으는 힘이 있는 멋진 리더예요!", tip: "친구들의 마음을 조금 더 세심하게 살펴주면 모두가 당신을 따를 거예요." },
+                'ENTP': { title: "질문 왕!\n호기심 발명가", icon: "Zap", color: "bg-purple-100", border: "border-purple-200", desc: "선생님께 날카로운 질문을 던지고, 새로운 방법으로 문제를 해결하는 똑똑한 친구예요!", tip: "수업 시간에는 조금만 더 집중해서 선생님 말씀을 들어볼까요?" },
+                'ESFJ': { title: "배려심 넘치는\n친절한 도우미", icon: "Heart", color: "bg-pink-100", border: "border-pink-200", desc: "친구가 슬플 때 제일 먼저 알고 다가가는 따뜻한 마음을 가진 천사 같은 학생이에요.", tip: "남을 챙기는 것도 좋지만, 나 자신이 힘든 건 아닌지도 꼭 확인하세요." },
+                'ESFP': { title: "슈퍼 스타!\n무대 위의 주인공", icon: "Star", color: "bg-orange-100", border: "border-orange-200", desc: "춤, 노래, 운동 무엇이든 즐겁게 하고 주목받는 걸 좋아하는 교실의 연예인이에요!", tip: "가끔은 차분하게 앉아 책을 읽는 시간을 가지면 집중력이 더 좋아져요." },
+                'ESTJ': { title: "원칙주의!\n든든한 규칙 가디언", icon: "Search", color: "bg-blue-100", border: "border-blue-200", desc: "학급 규칙을 가장 잘 지키고 정리정돈도 1등인 믿음직스러운 학생입니다.", tip: "친구들이 가끔 실수해도 '그럴 수 있지' 하고 너그럽게 이해해봐요." },
+                'ESTP': { title: "활동량 만렙!\n운동장 대장", icon: "Cloud", color: "bg-teal-100", border: "border-teal-200", desc: "몸으로 움직이는 모든 것을 좋아하고 모험심이 강해 친구들이 항상 따르는 친구예요!", tip: "수업 시간에 앉아있는 게 힘들어도 40분만 참아보는 연습을 해봐요." },
+                'INFJ': { title: "조용하지만 강한\n마음의 작가", icon: "Moon", color: "bg-indigo-100", border: "border-indigo-200", desc: "생각이 깊고 글쓰기나 예술적인 활동에 재능이 있는 신비로운 분위기의 친구예요.", tip: "속마음을 글로만 쓰지 말고 친한 친구에게 말로 표현해보는 건 어떨까요?" },
+                'INFP': { title: "감성 가득한\n꿈꾸는 어린 왕자", icon: "Palette", color: "bg-green-100", border: "border-green-200", desc: "상상력이 풍부하고 마음이 여려요. 자신만의 세계를 예쁘게 가꾸는 감성 학생이에요.", tip: "현실의 문제들도 차근차근 해결해 나가는 용기를 조금 더 가져보세요!" },
+                'INTJ': { title: "완벽 분석!\n꼬마 전략가", icon: "Search", color: "bg-gray-100", border: "border-gray-200", desc: "공부하는 법을 스스로 알고, 체계적으로 계획을 세워 목표를 달성하는 똑똑한 친구예요!", tip: "친구들과 가벼운 장난을 치며 어울리는 즐거움도 느껴보세요." },
+                'INTP': { title: "지식 탐험가\n교실 속 철학자", icon: "Coffee", color: "bg-amber-100", border: "border-amber-200", desc: "남들이 모르는 지식을 많이 알고 있고, 혼자서 무언가를 탐구하는 걸 즐기는 학생이에요.", tip: "내가 아는 흥미로운 이야기를 친구들에게 알기 쉽게 설명해줘 보세요." },
+                'ISFJ': { title: "성실함 끝판왕!\n교실 수호천사", icon: "Smile", color: "bg-blue-100", border: "border-blue-200", desc: "자기 자리는 항상 깨끗하고, 말없이 친구들을 도와주는 정말 착한 학생이에요.", tip: "거절하고 싶을 때는 확실히 거절해도 친구들이 미워하지 않아요." },
+                'ISFP': { title: "자유로운 영혼\n부드러운 예술가", icon: "Sun", color: "bg-rose-100", border: "border-rose-200", desc: "싸움을 싫어하고 평화로운 분위기를 좋아하며, 예술적인 감각이 뛰어난 친구예요.", tip: "발표 시간에도 자신의 멋진 생각을 자신 있게 말해보면 좋을 거예요." },
+                'ISTJ': { title: "한결같은\n바른 생활 학생", icon: "Search", color: "bg-slate-100", border: "border-slate-200", desc: "약속 시간과 숙제를 절대 어기지 않는, 선생님들이 가장 신뢰하는 성실 학생이에요.", tip: "가끔은 계획에 없는 깜짝 놀이에도 참여하며 유연함을 길러보세요." },
+                'ISTP': { title: "손재주 천재\n조용히 강한 맥가이버", icon: "Gift", color: "bg-cyan-100", border: "border-cyan-200", desc: "도구를 잘 다루고 관찰력이 뛰어나요. 시크해 보이지만 필요할 때 도와주는 츤데레 친구예요.", tip: "먼저 인사를 건네는 것만으로도 친구들 사이에서 훨씬 인기가 많아질 거예요." }
+            };
+
+            const handleAnswer = (type) => {
+                const newScores = { ...scores, [type]: scores[type] + 1 };
+                setScores(newScores);
+                
+                if (currentIdx < questions.length - 1) {
+                    setCurrentIdx(currentIdx + 1);
+                } else {
+                    const mbti = (newScores.E >= newScores.I ? 'E' : 'I') +
+                                 (newScores.S >= newScores.N ? 'S' : 'N') +
+                                 (newScores.T >= newScores.F ? 'T' : 'F') +
+                                 (newScores.J >= newScores.P ? 'J' : 'P');
+                    setResult(resultsData[mbti] || resultsData['ENFP']);
+                    setStep('result');
+                }
+            };
+
+            const reset = () => {
+                setStep('start');
+                setCurrentIdx(0);
+                setScores({ E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+                setResult(null);
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4">
+                    <div className="w-full max-w-md min-h-[600px] flex flex-col bg-white rounded-[2.5rem] border-8 border-white shadow-2xl overflow-hidden relative">
+                        
+                        {step === 'start' && (
+                            <div className="flex-grow flex flex-col items-center justify-center p-8 text-center animate-in">
+                                <div className="w-40 h-40 bg-blue-100 rounded-full flex items-center justify-center mb-8 shadow-inner">
+                                    <span className="text-7xl">🎒</span>
+                                </div>
+                                <h1 className="text-3xl font-black mb-4 leading-tight text-blue-500">
+                                    나는 어떤<br />학생일까?
+                                </h1>
+                                <p className="text-gray-500 mb-10 font-bold text-lg">
+                                    새학기를 맞이하는 당신의<br />학교 생활 유형을 진단해보세요! ✨
+                                </p>
+                                <button 
+                                    onClick={() => setStep('quiz')}
+                                    className="w-full bg-blue-400 hover:bg-blue-500 text-white font-black text-xl py-6 rounded-[2rem] shadow-xl transition transform active:scale-95 flex items-center justify-center gap-3"
+                                >
+                                    테스트 시작! <Icon name="BookOpen" size={24} />
+                                </button>
+                            </div>
+                        )}
+
+                        {step === 'quiz' && (
+                            <div className="flex-grow flex flex-col p-6 animate-in">
+                                <div className="flex items-center gap-3 mb-8">
+                                    <div className="flex-grow bg-gray-100 h-4 rounded-full overflow-hidden border border-gray-100 shadow-inner">
+                                        <div 
+                                            className="bg-gradient-to-r from-blue-300 to-green-300 h-full transition-all duration-500"
+                                            style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
+                                        ></div>
+                                    </div>
+                                    <span className="font-black text-blue-400 text-sm">{currentIdx + 1}/{questions.length}</span>
+                                </div>
+
+                                <div className="flex-grow flex flex-col items-center">
+                                    <span className="text-6xl mb-4 p-4 bg-gray-50 rounded-full shadow-sm">{questions[currentIdx].emoji}</span>
+                                    <h2 className="text-2xl font-black text-center mb-8 whitespace-pre-line leading-tight text-gray-700 h-20 flex items-center justify-center">
+                                        {questions[currentIdx].q}
+                                    </h2>
+
+                                    <div className="w-full space-y-3">
+                                        {questions[currentIdx].options.map((opt, idx) => (
+                                            <button 
+                                                key={idx}
+                                                onClick={() => handleAnswer(opt.type)}
+                                                className="w-full p-4 bg-white border-2 border-blue-50 hover:border-blue-300 hover:bg-blue-50 rounded-[1.5rem] text-center font-bold text-gray-600 transition-all shadow-sm active:scale-95 block leading-tight"
+                                            >
+                                                {opt.text}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 'result' && result && (
+                            <div className="flex-grow flex flex-col h-full animate-in">
+                                <div className={`p-8 ${result.color} flex flex-col items-center text-center border-b-4 border-dashed ${result.border}`}>
+                                    <div className="bg-white p-5 rounded-full shadow-lg mb-4 text-blue-400 border-4 border-white transform rotate-3">
+                                        <Icon name={result.icon} size={50} />
+                                    </div>
+                                    <h3 className="text-blue-600 font-black text-xs mb-1 bg-white px-3 py-1 rounded-full shadow-sm inline-block">나의 등교 유형은?</h3>
+                                    <h2 className="text-2xl font-black whitespace-pre-line leading-tight text-gray-800 mt-2">
+                                        {result.title}
+                                    </h2>
+                                </div>
+
+                                <div className="flex-grow p-6 overflow-y-auto space-y-5 bg-white">
+                                    <div className="bg-blue-50 p-6 rounded-[2rem] border-2 border-dashed border-blue-200 relative overflow-hidden">
+                                        <h4 className="flex items-center gap-2 font-black mb-3 text-blue-600 text-lg">
+                                            나의 학교 생활 특징
+                                        </h4>
+                                        <p className="text-gray-700 leading-relaxed font-bold">
+                                            {result.desc}
+                                        </p>
+                                    </div>
+
+                                    <div className="bg-green-50 p-6 rounded-[2rem] border-2 border-dashed border-green-200 relative overflow-hidden">
+                                        <h4 className="flex items-center gap-2 font-black mb-3 text-green-600 text-lg">
+                                            즐거운 학교 생활 팁!
+                                        </h4>
+                                        <p className="text-gray-700 leading-relaxed font-bold">
+                                            {result.tip}
+                                        </p>
+                                    </div>
+
+                                    <button 
+                                        onClick={reset}
+                                        className="w-full bg-slate-900 hover:bg-black text-white font-black text-xl py-6 rounded-[2rem] shadow-xl transition active:scale-95 flex items-center justify-center gap-3 mt-4"
+                                    >
+                                        <Icon name="RefreshCw" size={24} /> 다시 해보기
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    <div className="mt-8 flex gap-6 text-blue-300 opacity-60">
+                        <Icon name="Backpack" size={32} />
+                        <Icon name="Star" size={32} />
+                        <Icon name="Smile" size={32} />
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
